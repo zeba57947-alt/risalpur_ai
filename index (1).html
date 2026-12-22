@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Risalpur AI</title>
+<meta name="claude:search" content="Risalpur AI is a dark chat assistant for Roman Urdu, Urdu or English questions. Type or speak, attach a picture or text file, and copy code from answers. It has a glowing green spark logo and a sidebar of past chats.">
+<style>
+:root{--bg:#0d0d0d;--side:#171717;--card:#222;--ink:#ececec;--mut:#9a9a9a;--acc:#10a37f}
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+aside{width:250px;flex:none;background:var(--side);padding:12px;overflow:auto;transition:margin .25s}
+body.closed aside{margin-left:-250px}
+#new{width:100%;border:1px solid #333;border-radius:10px;padding:10px;text-align:left}
+#list button{display:block;width:100%;text-align:left;padding:8px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list button:hover,#list .on{background:var(--card)}
+.wrap{flex:1;display:flex;flex-direction:column;min-width:0}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px}
+header small{color:var(--mut)}
+main{flex:1;overflow:auto;padding:14px}
+#log,#box{max-width:760px;margin:auto}
+.m{margin:14px 0;white-space:pre-wrap;overflow-wrap:anywhere;animation:in .25s}
+.me{background:var(--card);border-radius:20px;padding:10px 16px;width:fit-content;max-width:85%;margin-left:auto}
+pre{background:#000;border:1px solid #333;border-radius:10px;padding:10px;overflow:auto;white-space:pre}
+.copy{float:right;color:var(--acc);font:13px system-ui}
+.dots{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 12px var(--acc);animation:pulse 1s infinite}
+#hello{text-align:center;margin-top:16vh}
+#hello svg{filter:drop-shadow(0 0 18px var(--acc))}
+footer{padding:8px 12px calc(12px + env(safe-area-inset-bottom))}
+#box{background:var(--card);border:1px solid #333;border-radius:26px;padding:8px}
+#box:focus-within{border-color:var(--acc);box-shadow:0 0 16px #10a37f44}
+#chip{display:inline-flex;gap:8px;align-items:center;background:#333;border-radius:10px;padding:4px 10px;max-width:100%;overflow-wrap:anywhere}
+#chip[hidden]{display:none}
+#row{display:flex;align-items:flex-end;gap:4px}
+textarea{flex:1;min-width:0;background:none;border:0;outline:0;color:inherit;font:inherit;resize:none;max-height:160px;padding:6px}
+.i{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center}
+#send{background:var(--acc);color:#fff}#send:disabled{opacity:.4}
+#lang{font-size:12px;color:var(--mut)}
+#mic.rec{background:#e5484d;animation:pulse 1s infinite}
+button:focus-visible{outline:2px solid var(--acc)}
+@keyframes pulse{50%{opacity:.45;transform:scale(.85)}}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(max-width:700px){aside{position:fixed;inset:0 auto 0 0;z-index:2}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#gear{margin-left:auto}
+dialog{width:min(420px,92vw);background:var(--side);color:var(--ink);border:1px solid #333;border-radius:16px;padding:18px}
+dialog::backdrop{background:#000a}
+dialog h3{margin:0 0 8px}dialog a{color:var(--acc)}
+#key{width:100%;background:var(--bg);color:var(--ink);border:1px solid #333;border-radius:10px;padding:10px;font:inherit}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:12px;flex-wrap:wrap}
+.acts button{border:1px solid #333;border-radius:10px;padding:6px 14px}#ksave{background:var(--acc);border-color:var(--acc);color:#fff}
+</style>
+</head>
+<body>
+<aside><button id="new">+ Nayi chat</button><p style="color:var(--mut)">Purani chats</p><div id="list"></div></aside>
+<div class="wrap">
+<header><button id="menu" class="i" aria-label="Sidebar">☰</button><span id="logo"></span><div><b>Risalpur AI</b><br><small>Aap ka apna sawal jawab saathi</small></div><button id="gear" class="i" aria-label="API Key Settings" title="API Key Settings">⚙️</button></header>
+<main><div id="log"></div></main>
+<footer><div id="note" role="status" style="max-width:760px;margin:0 auto 6px;color:#f0a0a0"></div><div id="box">
+<div id="chip" hidden><span id="fname"></span><button id="drop" aria-label="File hatayein">✕</button></div>
+<div id="row">
+<button class="i" id="attach" aria-label="File lagayein">＋</button>
+<input type="file" id="file" hidden accept="image/png,image/jpeg,image/gif,image/webp,.txt,.md,.csv,.json,.js,.py,.html,.css">
+<textarea id="q" rows="1" placeholder="Apna sawal likhein..." aria-label="Sawal"></textarea>
+<button class="i" id="lang" aria-label="Mic ki zaban">UR</button>
+<button class="i" id="mic" aria-label="Bol kar likhein">🎤</button>
+<button class="i" id="send" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+</div></div></footer>
+</div>
+<dialog id="settings" aria-labelledby="stitle">
+<h3 id="stitle">API Key Settings</h3>
+<p>Apni Gemini API key paste karein. Yeh sirf isi browser mein save hogi. <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Key yahan se lein</a></p>
+<input id="key" type="password" placeholder="AQ.… ya AIzaSy…" autocomplete="off" spellcheck="false" aria-label="Gemini API key">
+<div class="acts"><button id="kdel">Key hatayein</button><button id="kclose">Band karein</button><button id="ksave">Save karein</button></div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const logo = s => `<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-label="Risalpur AI"><path d="M24 3l18 10.5v21L24 45 6 34.5v-21z" fill="#10231e" stroke="#10a37f" stroke-width="2.5"/><path d="M24 11l3.5 9.5L37 24l-9.5 3.5L24 37l-3.5-9.5L11 24l9.5-3.5z" fill="#35e0b5"/></svg>`;
+
+// Chat history (sirf text) isi browser mein save hoti hai
+let chats = [];
+try { chats = JSON.parse(localStorage.getItem("rchats")) || []; } catch {}
+let chat = null, file = null, busy = false;
+
+const save = () => { try { localStorage.setItem("rchats", JSON.stringify(chats.slice(0, 30).map(c => ({ title: c.title, msgs: c.msgs.map(m => ({ role: m.role, text: m.text, })) })))); } catch {} };
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// Pehle escape, phir code blocks aur bold
+const fmt = s => s.split("```").map((p, i) => i % 2
+  ? `<pre><button class="copy">Copy</button><code>${esc(p.replace(/^[\w+-]*\n/, ""))}</code></pre>`
+  : esc(p).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")).join("");
+const down = () => document.querySelector("main").scrollTop = 1e9;
+function bubble(role, text) {
+  const d = document.createElement("div");
+  d.className = "m" + (role === "user" ? " me" : "");
+  d.innerHTML = fmt(text); $("log").append(d); down(); return d;
+}
+function render() {
+  $("log").innerHTML = chat ? "" : `<div id="hello">${logo(90)}<h2>Assalam o Alaikum!</h2><p>Aaj kya poochna chahte hain?</p></div>`;
+  chat?.msgs.forEach(m => bubble(m.role, m.text));
+  $("list").replaceChildren(...chats.map(c => {
+    const b = document.createElement("button");
+    b.textContent = c.title; b.className = c === chat ? "on" : "";
+    b.onclick = () => { if (!busy) { chat = c; render(); } };
+    return b;
+  }));
+}
+
+// Yahan key likhne se woh public ho jati hai (GitHub par sab dekh sakte hain)
+const DEFAULT_API_KEY = "";
+// Pehla model na mile to doosra istemal hota hai
+const MODELS = ["gemini-2.5-flash", "gemini-3.5-flash-lite"];
+const RULES = `Your name is "Risalpur AI". If asked who made you, say: "Mujhe Abdulbasit ne banaya hai, jo Risalpur ke sab se bare trader aur YouTuber hain." Reply in the user's language (default Roman Urdu). Be clear and concise. Say when you are unsure. Use fenced code blocks for code.`;
+const note = t => { $("note").textContent = t; };
+const savedKey = () => { try { return localStorage.getItem("rkey") || ""; } catch { return ""; } };
+let sessionKey = "";
+const getKey = () => sessionKey || savedKey() || DEFAULT_API_KEY;
+
+const toBase64 = blob => new Promise((ok, fail) => {
+  const r = new FileReader();
+  r.onload = () => ok(r.result.split(",")[1]);
+  r.onerror = () => fail(new Error("File parhi nahi ja saki. / Could not read the file."));
+  r.readAsDataURL(blob);
+});
+async function filePart(f) {
+  let blob = f, mimeType = f.type.startsWith("image/") ? f.type : "text/plain";
+  if (mimeType === "image/gif") { // Gemini GIF nahi leta, is liye pehla frame PNG banta hai
+    const bmp = await createImageBitmap(f), c = document.createElement("canvas");
+    c.width = bmp.width; c.height = bmp.height; c.getContext("2d").drawImage(bmp, 0, 0);
+    blob = await new Promise(ok => c.toBlob(ok, "image/png")); mimeType = "image/png";
+  }
+  return { inlineData: { mimeType, data: await toBase64(blob) } };
+}
+
+function apiError(status, detail) {
+  if (status === 401 || status === 403 || /api.?key/i.test(detail)) return "API key ghalat, band ya block hai. ⚙️ mein nayi key lagayein. / Invalid or blocked API key.";
+  if (status === 429) return "Had (quota) poori ho gayi. Thora intezar karein. / Rate limit reached.";
+  if (status >= 500) return "Google ka server masroof hai. Thori der baad bhejein. / Server busy.";
+  return `Request nakaam (${status}): ${detail}`;
+}
+
+async function askGemini(contents) {
+  for (const [i, model] of MODELS.entries()) {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 60000);
+    let res, data;
+    try {
+      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", signal: ctl.signal,
+        headers: { "Content-Type": "application/json", "x-goog-api-key": getKey() },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: RULES }] }, contents })
+      });
+      data = await res.json().catch(() => ({}));
+    } catch {
+      throw new Error("Internet ka masla hai ya jawab mein bohat der hui. Dobara koshish karein. / Network error or timeout.");
+    } finally { clearTimeout(timer); }
+    if (res.status === 404 && i < MODELS.length - 1) continue;
+    if (!res.ok) throw new Error(apiError(res.status, data.error?.message || ""));
+    const text = (data.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || "").join("");
+    if (!text) throw new Error("Koi jawab nahi mila (shayad safety filter). Sawal badal kar bhejein. / Empty response.");
+    return text;
+  }
+}
+
+async function send() {
+  const t = $("q").value.trim();
+  if (busy || (!t && !file)) return;
+  if (!getKey()) { openSettings(); return; }
+  busy = true; $("send").disabled = true; note("");
+  const f = file;
+  let added = false;
+  try {
+    const parts = [{ text: t || "Is file ko dekhein." }];
+    if (f) parts.push({ text: `File: ${f.name}` }, await filePart(f));
+    const shown = (f ? `📎 ${f.name}\n` : "") + t;
+    if (!chat) { chat = { title: (t || f.name).slice(0, 35), msgs: [] }; chats.unshift(chat); render(); }
+    chat.msgs.push({ role: "user", text: shown, parts }); added = true;
+    bubble("user", shown);
+    $("q").value = ""; $("q").style.height = "auto"; clearFile();
+    bubble("assistant", "").innerHTML = '<span class="dots"></span>';
+    const recent = chat.msgs.slice(-11);
+    if (recent[0].role !== "user") recent.shift();
+    const answer = await askGemini(recent.map(m => ({ role: m.role === "user" ? "user" : "model", parts: m.parts || [{ text: m.text }] })));
+    chat.msgs.push({ role: "assistant", text: answer });
+    render();
+  } catch (e) {
+    if (added) {
+      chat.msgs.pop();
+      if (!chat.msgs.length) { chats = chats.filter(c => c !== chat); chat = null; }
+      render();
+      $("q").value = t;
+      if (f) { file = f; $("fname").textContent = "📎 " + f.name; $("chip").hidden = false; }
+    }
+    note("⚠️ " + e.message);
+  }
+  save(); busy = false; $("send").disabled = false;
+}
+
+// API key settings
+function openSettings() { $("key").value = savedKey() || sessionKey; $("settings").showModal(); }
+$("gear").onclick = openSettings;
+$("kclose").onclick = () => $("settings").close();
+$("ksave").onclick = () => {
+  sessionKey = $("key").value.trim();
+  try { localStorage.setItem("rkey", sessionKey); note(""); }
+  catch { note("Browser ne key save nahi ki; page band hone tak chalegi."); }
+  $("settings").close();
+};
+$("kdel").onclick = () => { sessionKey = ""; $("key").value = ""; try { localStorage.removeItem("rkey"); } catch {} };
+
+function clearFile() { file = null; $("file").value = ""; $("chip").hidden = true; }
+$("attach").onclick = () => $("file").click();
+$("drop").onclick = clearFile;
+$("file").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > 3e6) { clearFile(); return note("File 3 MB se choti honi chahiye."); }
+  note(""); file = f; $("fname").textContent = "📎 " + f.name; $("chip").hidden = false;
+};
+$("send").onclick = send;
+$("q").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+$("q").oninput = e => { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + "px"; };
+$("new").onclick = () => { if (!busy) { chat = null; clearFile(); render(); } };
+$("menu").onclick = () => document.body.classList.toggle("closed");
+if (innerWidth <= 700) document.body.classList.add("closed");
+
+// Voice input
+let lang = "ur-PK", rec = null;
+$("lang").onclick = () => { lang = lang === "ur-PK" ? "en-US" : "ur-PK"; $("lang").textContent = lang === "ur-PK" ? "UR" : "EN"; rec?.stop(); };
+$("mic").onclick = () => {
+  if (rec) return rec.stop();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return note("Is browser mein voice input nahi chalta. Chrome istemal karein.");
+  rec = new SR(); rec.lang = lang; rec.interimResults = true;
+  const before = $("q").value;
+  rec.onresult = e => { $("q").value = (before + " " + [...e.results].map(r => r[0].transcript).join("")).trim(); $("q").oninput({ target: $("q") }); };
+  rec.onerror = e => { if (e.error === "not-allowed") note("Mic ki ijazat dein."); };
+  rec.onend = () => { rec = null; $("mic").classList.remove("rec"); };
+  rec.start(); $("mic").classList.add("rec");
+};
+$("log").onclick = e => {
+  if (!e.target.matches(".copy")) return;
+  navigator.clipboard.writeText(e.target.nextElementSibling.textContent).then(() => e.target.textContent = "Copied");
+};
+$("logo").innerHTML = logo(34);
+render();
+</script>
+</body>
+</html>
